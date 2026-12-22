@@ -7,7 +7,7 @@ Module.register("MMM-Speedtest-BODK", {
     showLastUpdate: true, showNextTest: true, width: "360px", animationSpeed: 300
   },
   getStyles() { return ["MMM-Speedtest-BODK.css"]; },
-  getScripts() { return ["translations.js"]; },
+  getScripts() { return [this.file("translations.js")]; },
   start() { this.state = { status: "waiting", history: [] }; },
   notificationReceived(name) { if (name === "DOM_OBJECTS_CREATED") this.configure(); },
   configure() {

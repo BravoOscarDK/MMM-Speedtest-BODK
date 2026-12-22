@@ -54,8 +54,10 @@ function frontend() {
     setAttribute(k, v) { this.attributes[k] = v; }
   }
   const context = vm.createContext({ Module: { register(name, value) { definition = value; } }, document: { createElementNS: () => new Element(), createElement: () => new Element() } });
-  vm.runInContext(fs.readFileSync(require.resolve("../translations"), "utf8"), context);
   vm.runInContext(fs.readFileSync(require.resolve("../MMM-Speedtest-BODK.js"), "utf8"), context);
+  definition.file = name => "modules/MMM-Speedtest-BODK/" + name;
+  assert.equal(definition.getScripts()[0], "modules/MMM-Speedtest-BODK/translations.js");
+  vm.runInContext(fs.readFileSync(require.resolve("../translations"), "utf8"), context);
   definition.config = { ...definition.defaults }; definition.start(); return definition;
 }
 test("English defaults, regional Danish and language/key fallback", () => {
