@@ -17,6 +17,7 @@
 <script src="../MMM-Speedtest-BODK.js"></script>
 <script>
   definition.config = { ...definition.defaults };
+  if (location.search === "?line") definition.config.showGraph = "line";
   const timestamp = Date.parse("2026-11-13T12:00:00Z");
   definition.state = {
     status: "ready", nextRun: timestamp + 3600000,

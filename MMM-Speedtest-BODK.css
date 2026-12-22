@@ -1,8 +1,50 @@
-.speedtest-bodk { --speedtest-download: #65c7ef; --speedtest-upload: #a6df8c; text-align: left; }
-.speedtest-bodk .speedtest-row { display: flex; justify-content: space-between; gap: 16px; margin: 5px 0; }
-.speedtest-bodk .speedtest-row span:last-child { text-align: right; overflow-wrap: anywhere; }
+.speedtest-bodk {
+  --speedtest-download: #65c7ef;
+  --speedtest-upload: #a6df8c;
+  width: var(--speedtest-config-width, 360px);
+  text-align: left;
+}
+.speedtest-bodk .speedtest-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 5px 0;
+}
+.speedtest-bodk .speedtest-row > .speedtest-value { text-align: right; overflow-wrap: anywhere; }
+.speedtest-bodk .speedtest-field {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.speedtest-bodk .speedtest-speeds { font-size: 15px; font-weight: 600; }
+.speedtest-bodk .speedtest-details { font-size: 14px; }
+.speedtest-bodk .speedtest-server { min-width: 0; }
+.speedtest-bodk .speedtest-server .speedtest-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
 .speedtest-bodk .speedtest-download { color: var(--speedtest-download); }
 .speedtest-bodk .speedtest-upload { color: var(--speedtest-upload); }
-.speedtest-bodk .speedtest-chart { display: flex; gap: 3px; height: 70px; border-bottom: 1px solid #666; margin: 8px 0; }
+.speedtest-bodk .speedtest-chart { position: relative; display: flex; gap: 3px; height: 70px; border-bottom: 1px solid #666; margin: 8px 0; }
 .speedtest-bodk .speedtest-slot { flex: 1; min-width: 0; display: flex; gap: 1px; align-items: flex-end; height: 100%; }
 .speedtest-bodk .speedtest-bar { flex: 1; min-width: 0; background: currentColor; }
+
+.speedtest-bodk .speedtest-times { color: #888; font-size: 13px; line-height: 1.5; }
+.speedtest-bodk .speedtest-lines {
+  position: absolute;
+  inset: 2px 0;
+  width: 100%;
+  height: calc(100% - 4px);
+  pointer-events: none;
+}
+.speedtest-bodk .speedtest-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.speedtest-bodk .speedtest-chart:has(.speedtest-lines) { gap: 0; }

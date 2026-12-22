@@ -2,7 +2,7 @@
 
 ## Description
 
-A MagicMirror² module displaying download and upload speeds in Mbit/s, ping in milliseconds, and the actual test server name and location. Show numbers, a combined bar chart, or both. The compact chart retains the latest 24 successful measurements by default, with the oldest on the left. Each measurement pairs a blue download bar with a green upload bar on one automatic scale with a visible maximum. Hover over a pair for its time, both speeds and server. Upload bars can appear small when download speeds are much higher.
+A MagicMirror² module displaying download and upload speeds in Mbit/s, ping in milliseconds, and the actual test server name and location. Show numbers, a bar or line chart, or both. The compact chart retains the latest 24 successful measurements by default, with the oldest on the left. Each measurement pairs a blue download bar with a green upload bar on one automatic scale with a visible maximum. Hover over a pair for its time, both speeds and server. Upload bars can appear small when download speeds are much higher.
 
 Measurements run on the device hosting the MagicMirror² server, not on a remote browser. Tests start on configuration/resume and repeat after the configured interval following completion. Multiple instances are serialized to prevent simultaneous bandwidth tests. History is in memory and resets on restart, suspension/resume or reconfiguration. Failed tests preserve previous results and retry at the normal interval.
 
@@ -49,7 +49,7 @@ Add to the `modules` array in `~/MagicMirror/config/config.js`:
     updateInterval: 60 * 60 * 1000,
     historyLength: 24,
     showValues: true,
-    showGraph: true
+    showGraph: "bar"
   }
 },
 ```
@@ -60,7 +60,7 @@ Add to the `modules` array in `~/MagicMirror/config/config.js`:
 | `updateInterval` | `3600000` | Delay in milliseconds after each test; integer 60000–2147483647 |
 | `historyLength` | `24` | Number of successful results to retain; integer 1–168 |
 | `showValues` | `true` | Download and upload numbers |
-| `showGraph` | `true` | Combined download and upload history bar chart |
+| `showGraph` | `"bar"` | Choose `"off"`, `"bar"` or `"line"`. Legacy `true` and `false` select bars and off. |
 | `showPing` | `true` | Latest ping |
 | `showServer` | `true` | Actual server name and location |
 | `showLastUpdate` | `true` | Latest successful measurement time |
@@ -71,15 +71,59 @@ Add to the `modules` array in `~/MagicMirror/config/config.js`:
 | `width` | `"360px"` | Module CSS width |
 | `animationSpeed` | `300` | DOM transition duration in milliseconds |
 
-Set `showValues: true, showGraph: false` for numbers only or `showValues: false, showGraph: true` for charts. Ping and server are controlled independently. Use `speedtest --servers` to discover available server IDs. Availability and automatic selection can change; the displayed server always comes from the completed test.
+Set `showValues: true, showGraph: "off"` for numbers only or `showValues: false, showGraph: "bar"` for charts. Ping and server are controlled independently. Use `speedtest --servers` to discover available server IDs. Availability and automatic selection can change; the displayed server always comes from the completed test.
 
 Twenty-four hourly measurements represent roughly one day; they are a count of measurements, not fixed hourly buckets. Tests take time and failures can leave gaps. Each speed test uses substantial bandwidth and can temporarily affect other traffic. Ethernet, Wi-Fi, CPU and server capacity can limit the observed result.
 
-Override `--speedtest-download` and `--speedtest-upload` on `.MMM-Speedtest-BODK .speedtest-bodk` in `css/custom.css` to change graph colors.
+### Line chart
+
+Set `showGraph: "line"` in the module config to plot both speeds on the same scale. The first reading appears as a dot. Hover over each measurement for details.
+
+![Line chart with 24 fictional measurements](docs/images/line.png)
+
+### Custom CSS
+
+Download and upload share the first row. Ping and server share the second. Last test and next test share one row below the chart. Long server names wrap within their field. Increase `width` for larger fonts or very high speeds.
+
+Copy any of these examples into `~/MagicMirror/css/custom.css`. The two color variables apply to the readings, legend, bars and lines.
+
+```css
+.MMM-Speedtest-BODK .speedtest-bodk {
+  width: 420px;
+  --speedtest-download: #70dcff;
+  --speedtest-upload: #ffcb70;
+}
+
+/* Emphasize the numbers and soften the labels and units. */
+.speedtest-bodk .speedtest-speeds .speedtest-value { font-size: 19px; }
+.speedtest-bodk .speedtest-field .speedtest-label { opacity: 0.85; }
+.speedtest-bodk .speedtest-field .speedtest-unit { font-size: 12px; }
+.speedtest-bodk .speedtest-ping .speedtest-value { color: white; }
+.speedtest-bodk .speedtest-server .speedtest-value { font-style: italic; }
+
+/* Adjust spacing, chart and timestamps. */
+.speedtest-bodk .speedtest-row { margin: 3px 0; }
+.speedtest-bodk .speedtest-chart { height: 90px; gap: 5px; }
+.speedtest-bodk .speedtest-bar { border-radius: 3px 3px 0 0; }
+.speedtest-bodk .speedtest-line { stroke-width: 3; }
+.speedtest-bodk .speedtest-times { font-size: 12px; }
+.speedtest-bodk .speedtest-updated,
+.speedtest-bodk .speedtest-next { color: #999; }
+```
+
+| Area | CSS selectors |
+| --- | --- |
+| Status and rows | `.speedtest-status`, `.speedtest-row`, `.speedtest-speeds`, `.speedtest-details` |
+| Fields | `.speedtest-field`, `.speedtest-download`, `.speedtest-upload`, `.speedtest-ping`, `.speedtest-server` |
+| Text within a field | `.speedtest-label`, `.speedtest-value`, `.speedtest-unit` |
+| Chart text | `.speedtest-history`, `.speedtest-legend`, `.speedtest-scale`, `.speedtest-timeline` |
+| Chart, measurement pair and individual bar | `.speedtest-chart`, `.speedtest-slot`, `.speedtest-bar` |
+| Line chart | `.speedtest-lines`, `.speedtest-line` |
+| Test times | `.speedtest-times`, `.speedtest-updated`, `.speedtest-next` |
 
 ## Language
 
-English is the default. Set `language: "da"` for Danish. Regional codes such as `da-DK` are supported; unsupported languages, empty language values and missing translation keys fall back to English. Custom headers and upstream server names are preserved. Dates and numbers use the module locale without changing global state.
+English is the default. Set `language: "da"` for Danish. Regional codes such as `da-DK` are supported; unsupported languages, empty language values and missing translation keys fall back to English. Custom headers and upstream server names are preserved. Test times and chart tooltips use a 24-hour clock in both languages. Dates and numbers use the module locale without changing global state.
 
 ## Updating
 

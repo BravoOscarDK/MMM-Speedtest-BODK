@@ -49,11 +49,11 @@ test("retains only the configured number of successful measurements", () => {
 function frontend() {
   let definition;
   class Element {
-    constructor() { this.children = []; this.style = {}; this.attributes = {}; }
+    constructor() { this.children = []; this.style = { setProperty(key, value) { this[key] = value; } }; this.attributes = {}; }
     append(...items) { this.children.push(...items); }
     setAttribute(k, v) { this.attributes[k] = v; }
   }
-  const context = vm.createContext({ Module: { register(name, value) { definition = value; } }, document: { createElement: () => new Element() } });
+  const context = vm.createContext({ Module: { register(name, value) { definition = value; } }, document: { createElementNS: () => new Element(), createElement: () => new Element() } });
   vm.runInContext(fs.readFileSync(require.resolve("../translations"), "utf8"), context);
   vm.runInContext(fs.readFileSync(require.resolve("../MMM-Speedtest-BODK.js"), "utf8"), context);
   definition.config = { ...definition.defaults }; definition.start(); return definition;
@@ -72,7 +72,7 @@ test("renders numbers/charts independently and filters instance notifications", 
   m.config.showGraph = false; assert.equal(charts(m.getDom()).length, 0);
   m.config.showGraph = true; m.config.showValues = false;
   const root = m.getDom(); assert.equal(charts(root).length, 1);
-  assert.ok(!root.children.some(e => e.className === "speedtest-row bright speedtest-download"));
+  assert.ok(!root.children.some(e => e.className.includes("speedtest-speeds")));
 });
 
 test("combines download and upload by measurement on a shared scale", () => {
@@ -90,4 +90,50 @@ test("combines download and upload by measurement on a shared scale", () => {
   assert.match(m.getDom().children.find(e => e.className === "speedtest-chart").children[0].title, /100,0 Mbit\/s/);
   m.state.history = [{ ...first, download: 0, upload: 0 }];
   assert.ok(m.getDom().children.find(e => e.className === "speedtest-chart").children[0].children.every(bar => bar.style.height === "0%"));
+});
+
+test("pairs speed and detail fields and omits hidden details", () => {
+  const m = frontend();
+  m.state = { status: "ready", history: [parseResult(fixture())] };
+  const fields = index => m.getDom().children[index].children.map(field => field.className);
+  assert.deepEqual(fields(0), ["speedtest-field speedtest-download", "speedtest-field speedtest-upload"]);
+  assert.deepEqual(fields(1), ["speedtest-field speedtest-ping", "speedtest-field speedtest-server"]);
+  m.config.showPing = false;
+  assert.deepEqual(fields(1), ["speedtest-field speedtest-server"]);
+  m.config.showServer = false;
+  assert.ok(!m.getDom().children.some(row => row.className.includes("speedtest-details")));
+  m.config.showPing = true;
+  assert.deepEqual(fields(1), ["speedtest-field speedtest-ping"]);
+});
+
+test("line chart, legacy switches and paired test times", () => {
+  const m = frontend(), item = parseResult(fixture());
+  m.state = { status: "ready", history: [item], nextRun: Date.now() };
+  const chart = () => m.getDom().children.find(e => e.className === "speedtest-chart");
+  const times = () => m.getDom().children.find(e => e.className.includes("speedtest-times"));
+  assert.equal(times().children.length, 2);
+  m.state.status = "running";
+  assert.equal(times().children.length, 1);
+  m.config.showLastUpdate = false;
+  assert.equal(times(), undefined);
+  for (const mode of ["off", false]) {
+    m.config.showGraph = mode;
+    assert.equal(chart(), undefined);
+  }
+  m.config.showGraph = true;
+  assert.equal(chart().children[0].children.length, 2);
+  m.config.showGraph = "line";
+  assert.equal(chart().children[0].children[0].attributes.points, "50,0 50,0");
+  m.state.history.push({ ...item, download: 50, upload: 200 });
+  assert.deepEqual(chart().children[0].children.map(line => line.attributes.points),
+    ["25,50 75,75", "25,90 75,0"]);
+});
+
+test("uses a 24-hour clock including midnight in both languages", () => {
+  const m = frontend();
+  for (const language of ["en", "da"]) {
+    m.config.language = language;
+    assert.match(m.date(new Date(2026, 10, 13, 0, 5)), /00[.:]05$/);
+    assert.match(m.date(new Date(2026, 10, 13, 13, 30)), /13[.:]30$/);
+  }
 });

@@ -8,7 +8,7 @@
     updateInterval: 60 * 60 * 1000,
     historyLength: 24,
     showValues: true,
-    showGraph: true,
+    showGraph: "bar",
     showPing: true,
     showServer: true,
     showLastUpdate: true,
