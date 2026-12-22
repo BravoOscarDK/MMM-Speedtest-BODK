@@ -147,3 +147,43 @@ test("CLI selection preserves overrides and falls back to PATH", () => {
   if (process.platform === "linux") assert.ok(resolveCli("speedtest", () => true).endsWith("/speedtest"));
   assert.throws(() => unpack(Buffer.from("invalid"), "armhf", "unused"), /SHA-256/);
 });
+
+test("one retry, hourly cadence and history survive repeated configuration", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 0 });
+  t.mock.method(console, "error", () => {});
+  const starts = [], events = [];
+  let done;
+  const scheduler = new Scheduler(e => events.push(e), (_, cb) => {
+    starts.push(Date.now());
+    done = cb;
+  });
+  try {
+    scheduler.configure("a", {});
+    t.mock.timers.tick(10000);
+    done(new Error("offline"));
+    const m = frontend();
+    m.state = events.at(-1);
+    assert.equal(m.state.nextRun, 310000);
+    assert.equal(m.getDom().children.at(-1).className, "speedtest-row speedtest-times");
+    t.mock.timers.tick(300000);
+    done(new Error("offline"));
+    assert.equal(events.at(-1).nextRun, 3600000);
+    t.mock.timers.tick(3290000);
+    t.mock.timers.tick(20000);
+    done(null, parseResult(fixture()));
+    scheduler.configure("a", {});
+    assert.equal(events.at(-1).history.length, 1);
+    t.mock.timers.tick(3580000);
+    assert.deepEqual(starts, [0, 310000, 3600000, 7200000]);
+  } finally { scheduler.stop(); }
+});
+
+test("reports CLI errors without dumping results", () => {
+  for (const [out, err, expected] of [
+    [fixture(), "Cannot connect to 192.0.2.1", "Cannot connect to [redacted]"],
+    ['{"type":"log","message":"No servers available"}', "", "No servers available"]
+  ]) {
+    run(validate({}), error => assert.equal(error.message, "Speedtest failed (1): " + expected),
+      (_, args, options, done) => done({ code: 1 }, out, err));
+  }
+});

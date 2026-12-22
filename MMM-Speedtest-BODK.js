@@ -15,7 +15,6 @@ Module.register("MMM-Speedtest-BODK", {
     this.sendSocketNotification("SPEEDTEST_CONFIG", { id: this.identifier,
       config: { updateInterval, testTimeout, speedtestPath, serverId, historyLength } });
   },
-  suspend() { this.sendSocketNotification("SPEEDTEST_STOP", { id: this.identifier }); },
   resume() { this.configure(); },
   socketNotificationReceived(name, payload) {
     if (name !== "SPEEDTEST_STATE" || payload.id !== this.identifier) return;
@@ -54,7 +53,11 @@ Module.register("MMM-Speedtest-BODK", {
     };
     const history = this.state.history, last = history.at(-1);
     if (this.state.status !== "ready") add("", this.t(this.state.status), "speedtest-status dimmed small");
-    if (!last) return root;
+    const showNext = this.config.showNextTest && this.state.status !== "running" && this.state.nextRun;
+    if (!last) {
+      if (showNext) pair("times", [["next", this.date(this.state.nextRun)]]);
+      return root;
+    }
     if (this.config.showValues) {
       pair("speeds", ["download", "upload"].map(key => [key, this.number(last[key]), "Mbit/s"]));
     }
@@ -108,7 +111,7 @@ Module.register("MMM-Speedtest-BODK", {
     }
     const times = [];
     if (this.config.showLastUpdate) times.push(["updated", this.date(last.timestamp)]);
-    if (this.config.showNextTest && this.state.status !== "running" && this.state.nextRun) {
+    if (showNext) {
       times.push(["next", this.date(this.state.nextRun)]);
     }
     pair("times", times);
