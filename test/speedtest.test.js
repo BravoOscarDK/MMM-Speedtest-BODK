@@ -16,7 +16,7 @@ test("validates configuration before spawning", () => {
 test("runs without shell or automatic license acceptance", () => {
   run(validate({ serverId: "123" }), (err, r) => { assert.ifError(err); assert.equal(r.download, 100); },
     (file, args, opts, callback) => {
-      assert.equal(file, "speedtest"); assert.deepEqual(args, ["--format=json", "--progress=no", "--server-id=123"]);
+      assert.equal(file, require("../scripts/ookla").resolveCli("speedtest")); assert.deepEqual(args, ["--format=json", "--progress=no", "--server-id=123"]);
       assert.equal(opts.timeout, 120000); callback(null, fixture());
     });
 });
@@ -138,4 +138,12 @@ test("uses a 24-hour clock including midnight in both languages", () => {
     assert.match(m.date(new Date(2026, 10, 13, 0, 5)), /00[.:]05$/);
     assert.match(m.date(new Date(2026, 10, 13, 13, 30)), /13[.:]30$/);
   }
+});
+
+test("CLI selection preserves overrides and falls back to PATH", () => {
+  const { resolveCli, unpack } = require("../scripts/ookla");
+  assert.equal(resolveCli("/custom/bin", () => true), "/custom/bin");
+  assert.equal(resolveCli("speedtest", () => false), "speedtest");
+  if (process.platform === "linux") assert.ok(resolveCli("speedtest", () => true).endsWith("/speedtest"));
+  assert.throws(() => unpack(Buffer.from("invalid"), "armhf", "unused"), /SHA-256/);
 });

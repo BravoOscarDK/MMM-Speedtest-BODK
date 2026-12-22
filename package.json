@@ -10,7 +10,9 @@
   "homepage": "https://github.com/BravoOscarDK/MMM-Speedtest-BODK#readme",
   "engines": { "node": ">=22" },
   "scripts": {
+    "postinstall": "node scripts/ookla.js",
+    "setup": "node scripts/ookla.js --setup",
     "test": "node --test",
-    "check": "node --check MMM-Speedtest-BODK.js && node --check node_helper.js && node --check lib/speedtest.js && node --check translations.js"
+    "check": "node --check MMM-Speedtest-BODK.js && node --check node_helper.js && node --check lib/speedtest.js && node --check translations.js && node --check scripts/ookla.js"
   }
 }

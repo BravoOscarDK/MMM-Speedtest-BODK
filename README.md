@@ -17,10 +17,8 @@ The [browser preview](docs/preview.html) shows the compact combined chart after 
 ## Requirements
 
 - MagicMirror² with Node.js 22 or newer supported by your MagicMirror² release.
-- Internet access and the **official Ookla Speedtest CLI** installed separately for your OS and CPU architecture. The Python `speedtest-cli` is incompatible.
-- Review Ookla's current terms and permitted use at the [official CLI page](https://www.speedtest.net/apps/cli). Install using its platform instructions; npm does not install this system program.
-
-Run `speedtest` interactively as the same OS user running MagicMirror² and review/accept its license and privacy prompts before enabling the module. The module does not accept terms on your behalf. Verify `speedtest --format=json --progress=no` works for that user. If necessary, set an absolute `speedtestPath`.
+- Internet access and tar on Linux. On Linux ARM64, ARM hard-float and x64, npm install reuses an existing Ookla CLI on PATH or downloads the official Ookla CLI 1.2.0 into .tools/ookla and verifies its SHA-256 before extraction. No sudo or system package changes are needed.
+- On other platforms install [Ookla Speedtest CLI](https://www.speedtest.net/apps/cli) manually. Python speedtest-cli is incompatible. Review Ookla's terms before use.
 
 ## Installation
 
@@ -33,7 +31,15 @@ cd MMM-Speedtest-BODK
 npm install
 ```
 
-There are no runtime npm dependencies. Install and initialize Ookla CLI separately as described above.
+### First run
+
+As the MagicMirror service user, run this once in the module directory to review the license and privacy prompts and start a real bandwidth test:
+
+```sh
+npm run setup
+```
+
+Terms are never accepted automatically. The default speedtestPath selects the local binary first, then PATH. For a custom binary use `SPEEDTEST_SKIP_INSTALL=1 npm install`, set speedtestPath to its absolute path and run that binary manually instead of npm run setup.
 
 ## Configuration
 
@@ -140,7 +146,7 @@ Restart MagicMirror² using your normal startup method.
 ## Troubleshooting
 
 - **Test failed:** read the MagicMirror² server log. Run the CLI command manually under the service user; verify license initialization, network access and server availability.
-- **CLI not found:** install the official Ookla binary for the correct architecture and configure its absolute path if the service PATH differs from your terminal.
+- **CLI not found:** run npm run setup in the module directory and configure its absolute path if the service PATH differs from your terminal.
 - **Invalid configuration:** check the ranges in the table; intervals are milliseconds.
 - **Old numbers after a failure:** previous successful results remain visible with an error status. Failed tests are not inserted as zero-speed bars.
 - **Changing servers:** automatic selection may choose a different server. Set `serverId` for more consistent comparisons.
