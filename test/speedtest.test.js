@@ -11,6 +11,7 @@ test("converts bytes per second to Mbit/s and retains server without IP data", (
 });
 test("validates configuration before spawning", () => {
   assert.equal(validate({}).updateInterval, 3600000);
+  assert.equal(validate({ updateInterval: 120000 }).updateInterval, 3600000);
   for (const c of [{ updateInterval: 0 }, { historyLength: 0 }, { serverId: "1;echo" }, { testTimeout: 0 }, { speedtestPath: "" }]) assert.throws(() => validate(c));
 });
 test("runs without shell or automatic license acceptance", () => {
@@ -148,7 +149,7 @@ test("CLI selection preserves overrides and falls back to PATH", () => {
   assert.throws(() => unpack(Buffer.from("invalid"), "armhf", "unused"), /SHA-256/);
 });
 
-test("one retry, hourly cadence and history survive repeated configuration", t => {
+test("no early retry, hourly cadence and history survive repeated configuration", t => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 0 });
   t.mock.method(console, "error", () => {});
   const starts = [], events = [];
@@ -163,10 +164,10 @@ test("one retry, hourly cadence and history survive repeated configuration", t =
     done(new Error("offline"));
     const m = frontend();
     m.state = events.at(-1);
-    assert.equal(m.state.nextRun, 310000);
+    assert.equal(m.state.nextRun, 3600000);
     assert.equal(m.getDom().children.at(-1).className, "speedtest-row speedtest-times");
     t.mock.timers.tick(300000);
-    done(new Error("offline"));
+    assert.deepEqual(starts, [0]);
     assert.equal(events.at(-1).nextRun, 3600000);
     t.mock.timers.tick(3290000);
     t.mock.timers.tick(20000);
@@ -174,7 +175,7 @@ test("one retry, hourly cadence and history survive repeated configuration", t =
     scheduler.configure("a", {});
     assert.equal(events.at(-1).history.length, 1);
     t.mock.timers.tick(3580000);
-    assert.deepEqual(starts, [0, 310000, 3600000, 7200000]);
+    assert.deepEqual(starts, [0, 3600000, 7200000]);
   } finally { scheduler.stop(); }
 });
 
@@ -186,4 +187,33 @@ test("reports CLI errors without dumping results", () => {
     run(validate({}), error => assert.equal(error.message, "Speedtest failed (1): " + expected),
       (_, args, options, done) => done({ code: 1 }, out, err));
   }
+});
+
+test("a restart with saved start time waits for the full hour", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 120000 });
+  const starts = [];
+  const s = new Scheduler(() => {}, () => { starts.push(Date.now()); }, new Map([["a", 0]]));
+  try {
+    s.configure("a", { updateInterval: 120000 });
+    t.mock.timers.tick(3479999);
+    assert.deepEqual(starts, []);
+    t.mock.timers.tick(1);
+    assert.deepEqual(starts, [3600000]);
+  } finally { s.stop(); }
+});
+
+test("Ookla 173 displays the localized limit notice until the next hourly test", t => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 0 });
+  t.mock.method(console, "error", () => {});
+  const m = frontend();
+  const scheduler = new Scheduler(state => { m.state = state; }, (config, cb) =>
+    run(config, cb, (_, args, options, done) => done({ code: 173 }, "", "")));
+  try {
+    scheduler.configure("a", {});
+    const notice = () => m.getDom().children[0].children[1].textContent;
+    assert.equal(notice(), "Test limit reached \u2013 waiting for Ookla");
+    m.config.language = "da-DK";
+    assert.equal(notice(), "Testgr\u00e6nse n\u00e5et \u2013 afventer Ookla");
+    assert.equal(m.state.nextRun, 3600000);
+  } finally { scheduler.stop(); }
 });

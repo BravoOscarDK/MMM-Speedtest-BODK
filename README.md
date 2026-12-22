@@ -4,7 +4,7 @@
 
 A MagicMirror² module displaying download and upload speeds in Mbit/s, ping in milliseconds, and the actual test server name and location. Show numbers, a bar or line chart, or both. The compact chart retains the latest 24 successful measurements by default, with the oldest on the left. Each measurement pairs a blue download bar with a green upload bar on one automatic scale with a visible maximum. Hover over a pair for its time, both speeds and server. Upload bars can appear small when download speeds are much higher.
 
-The MagicMirror² server starts a test on initial configuration and schedules subsequent tests hourly by default, measured from the first start. Instances share one test slot. Busy slots can delay a test. Missed intervals are skipped. A failure keeps previous results and triggers one retry five minutes later if it fits before the next regular test. History stays in memory until server restart or a change to the test configuration.
+Each instance waits at least one hour between actual starts, including after failures. There are no extra retries. The server stores the last start per instance in `data/starts.json` across restarts. Instances share one test slot. History stays in memory until server restart or a change to the test configuration.
 
 Not yet validated on a Raspberry Pi.
 
@@ -63,7 +63,7 @@ Add to the `modules` array in `~/MagicMirror/config/config.js`:
 | Option | Default | Description |
 | --- | --- | --- |
 | `language` | `"en"` | English or Danish; independent of global language |
-| `updateInterval` | `3600000` | Interval in milliseconds between scheduled starts; integer 60000–2147483647 |
+| `updateInterval` | `3600000` | Interval in milliseconds between actual starts (values below one hour are raised to one hour); integer 60000–2147483647 |
 | `historyLength` | `24` | Number of successful results to retain; integer 1–168 |
 | `showValues` | `true` | Download and upload numbers |
 | `showGraph` | `"bar"` | Choose `"off"`, `"bar"` or `"line"`. Legacy `true` and `false` select bars and off. |
@@ -145,6 +145,7 @@ Restart MagicMirror² using your normal startup method.
 
 ## Troubleshooting
 
+- **Test limit reached:** Ookla has limited requests. The module waits for the next scheduled test without an extra retry.
 - **Test failed:** read the MagicMirror² server log. Run the CLI command manually under the service user; verify license initialization, network access and server availability.
 - **CLI not found:** run npm run setup in the module directory and configure its absolute path if the service PATH differs from your terminal.
 - **Invalid configuration:** check the ranges in the table; intervals are milliseconds.
