@@ -4,7 +4,7 @@
 
 A MagicMirror² module displaying download and upload speeds in Mbit/s, ping in milliseconds, and the actual test server name and location. Show numbers, a bar or line chart, or both. The compact chart retains the latest 24 successful measurements by default, with the oldest on the left. Each measurement pairs a blue download bar with a green upload bar on one automatic scale with a visible maximum. Hover over a pair for its time, both speeds and server. Upload bars can appear small when download speeds are much higher.
 
-Each instance waits at least one hour between actual starts, including after failures. There are no extra retries. The server stores the last start per instance in `data/starts.json` across restarts. Instances share one test slot. History stays in memory until server restart or a change to the test configuration.
+Each instance waits at least one hour between actual starts, including after failures. There are no extra retries. The server stores the last start per instance in `data/starts.json` across restarts. Instances share one test slot. After each successful test, the server saves the last 24 results per instance by default in `data/history.json`. MagicMirror² restores them at startup using the same module identifier. Failed tests and downtime can make these results span more than 24 hours. Keep the module's `data/` directory writable and persistent.
 
 Not yet validated on a Raspberry Pi.
 

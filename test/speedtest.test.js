@@ -217,3 +217,30 @@ test("Ookla 173 displays the localized limit notice until the next hourly test",
     assert.equal(m.state.nextRun, 3600000);
   } finally { scheduler.stop(); }
 });
+
+test("restart restores the latest 24 successful measurements before the next test", t => {
+  const PersistentMap = require("../lib/persistent-map");
+  const path = require("node:path");
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "speedtest-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 0 });
+  const results = [];
+  let state;
+  function boot() {
+    return new Scheduler(event => { state = event; }, (_, done) => {
+      const result = { ...parseResult(fixture()), ping: results.length };
+      results.push(result);
+      done(null, result);
+    }, new PersistentMap(path.join(dir, "starts.json")), new PersistentMap(path.join(dir, "history.json")));
+  }
+  const first = boot();
+  first.configure("a", {});
+  for (let i = 0; i < 24; i++) t.mock.timers.tick(3600000);
+  first.stop();
+  const second = boot();
+  second.configure("a", {});
+  assert.equal(results.length, 25);
+  assert.deepEqual(state.history, results.slice(1));
+  assert.equal(state.nextRun, 25 * 3600000);
+  second.stop();
+});

@@ -13,6 +13,6 @@
     "postinstall": "node scripts/ookla.js",
     "setup": "node scripts/ookla.js --setup",
     "test": "node --test",
-    "check": "node --check MMM-Speedtest-BODK.js && node --check node_helper.js && node --check lib/speedtest.js && node --check translations.js && node --check scripts/ookla.js"
+    "check": "node --check MMM-Speedtest-BODK.js && node --check node_helper.js && node --check lib/speedtest.js && node --check lib/persistent-map.js && node --check translations.js && node --check scripts/ookla.js"
   }
 }
